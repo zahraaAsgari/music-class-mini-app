@@ -9,6 +9,8 @@ import {
   faNum,
   faWeekday,
   normalizeDigits,
+  persianCalendarMonth,
+  persianDayOfMonth,
   todayISO,
   weeklyLessonDates,
 } from "@/lib/datetime";
@@ -41,6 +43,24 @@ test("addMonthsClamped: گیره‌ی آخر ماه و سال کبیسه", () =>
   assert.equal(addMonthsClamped("2024-01-31", 1), "2024-02-29"); // کبیسه
   assert.equal(addMonthsClamped("2026-10-14", 1), "2026-11-14");
   assert.equal(addMonthsClamped("2026-10-14", 12), "2027-10-14");
+});
+
+test("persianCalendarMonth: روزهای تقویم شمسی به تاریخ ISO متناظر اشاره می‌کنند", () => {
+  const month = persianCalendarMonth(1403, 1);
+  assert.ok(month.days.includes("2024-03-20")); // ۱ فروردین ۱۴۰۳
+  assert.equal(persianDayOfMonth("2024-03-20"), 1);
+  assert.ok(month.days.length >= 29 && month.days.length <= 31);
+  const first = new Date(`${month.days[0]}T12:00:00Z`);
+  assert.equal(month.firstWeekday, (first.getUTCDay() + 1) % 7); // شنبه = ۰
+  for (const iso of month.days) {
+    const parts = new Intl.DateTimeFormat("fa-IR-u-ca-persian-nu-latn", {
+      timeZone: "Asia/Tehran",
+      year: "numeric",
+      month: "numeric",
+    }).formatToParts(new Date(`${iso}T12:00:00Z`));
+    assert.equal(Number(parts.find((part) => part.type === "year")?.value), 1403);
+    assert.equal(Number(parts.find((part) => part.type === "month")?.value), 1);
+  }
 });
 
 test("addDays و diffDays", () => {

@@ -135,6 +135,69 @@ export function faDate(iso: string, opts: FaDateOpts = {}): string {
   return new Intl.DateTimeFormat("fa-IR", parts).format(at);
 }
 
+export interface PersianCalendarMonth {
+  year: number;
+  month: number;
+  monthName: string;
+  /** Saturday = 0 … Friday = 6 */
+  firstWeekday: number;
+  days: string[];
+}
+
+const persianPartsFormatter = new Intl.DateTimeFormat("fa-IR-u-ca-persian-nu-latn", {
+  timeZone: TEHRAN_TZ,
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+});
+
+function persianParts(iso: string): { year: number; month: number; day: number } {
+  const { y, m, d } = parseIso(iso);
+  const parts = persianPartsFormatter.formatToParts(Date.UTC(y, m - 1, d, 12));
+  return {
+    year: Number(parts.find((part) => part.type === "year")?.value),
+    month: Number(parts.find((part) => part.type === "month")?.value),
+    day: Number(parts.find((part) => part.type === "day")?.value),
+  };
+}
+
+export function persianDayOfMonth(iso: string): number {
+  return persianParts(iso).day;
+}
+
+/** ماه تقویم شمسی را برای انتخابگر می‌سازد؛ مقدار روزها همچنان تاریخ ISO میلادی است. */
+export function persianCalendarMonth(year: number, month: number): PersianCalendarMonth {
+  const days: string[] = [];
+  // سال شمسی در بازه‌ی مارس تا آوریل میلادی آغاز می‌شود؛ جست‌وجو در دو سال
+  // میلادی اطراف آن، بدون کتابخانه‌ی تبدیل تقویم، روز آغاز دقیق ماه را می‌یابد.
+  const cursor = new Date(Date.UTC(year + 621, 0, 1, 12));
+  const end = Date.UTC(year + 623, 0, 1, 12);
+  let firstWeekday = 0;
+  let found = false;
+  while (cursor.getTime() < end) {
+    const iso = toIso({ y: cursor.getUTCFullYear(), m: cursor.getUTCMonth() + 1, d: cursor.getUTCDate() });
+    const parts = persianParts(iso);
+    if (parts.year === year && parts.month === month) {
+      if (!found) {
+        firstWeekday = (cursor.getUTCDay() + 1) % 7;
+        found = true;
+      }
+      days.push(iso);
+    } else if (found) {
+      break;
+    }
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+
+  const firstDay = days[0] ? parseIso(days[0]) : { y: year + 621, m: 3, d: 21 };
+  const monthName = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+    timeZone: TEHRAN_TZ,
+    month: "long",
+  }).format(Date.UTC(firstDay.y, firstDay.m - 1, firstDay.d, 12));
+
+  return { year, month, monthName, firstWeekday, days };
+}
+
 /** نام روز هفته‌ی فارسی برای تاریخ ISO. */
 export function faWeekday(iso: string): string {
   return DAY_NAMES_FA[persianDayIndexOf(iso)];

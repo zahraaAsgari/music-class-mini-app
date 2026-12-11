@@ -7,6 +7,7 @@ import type { FormState } from "@/lib/forms";
 import { addMonthsClamped, faDate, faNum } from "@/lib/datetime";
 import { ActionButton, Badge, Card, EmptyState, Field, Input, SubmitButton } from "./ui";
 import { LessonRow, type LessonView } from "./lesson-row";
+import { PersianDatePicker } from "./persian-date-picker";
 
 export interface TermView {
   id: number;
@@ -98,20 +99,17 @@ export function NewTermPanel({
             ) : null}
 
             <div className="grid grid-cols-2 gap-3">
-              <Field label="شروع ترم (میلادی)" htmlFor="startDate" error={fe.startDate} hint={faDate(startDate || todayIso, { year: true })}>
-                <Input id="startDate" name="startDate" type="date" dir="ltr" className="text-left" value={startDate} onChange={(e) => onStartChange(e.target.value)} />
+              <Field label="شروع ترم (شمسی)" htmlFor="startDate" error={fe.startDate}>
+                <PersianDatePicker id="startDate" name="startDate" value={startDate} onChange={onStartChange} />
               </Field>
-              <Field label="پایان اعتبار" htmlFor="expiryDate" error={fe.expiryDate} hint={faDate(expiryDate || todayIso, { year: true })}>
-                <Input
+              <Field label="پایان اعتبار (شمسی)" htmlFor="expiryDate" error={fe.expiryDate}>
+                <PersianDatePicker
                   id="expiryDate"
                   name="expiryDate"
-                  type="date"
-                  dir="ltr"
-                  className="text-left"
                   value={expiryDate}
-                  onChange={(e) => {
+                  onChange={(value) => {
                     setExpiryTouched(true);
-                    setExpiryDate(e.target.value);
+                    setExpiryDate(value);
                   }}
                 />
               </Field>
